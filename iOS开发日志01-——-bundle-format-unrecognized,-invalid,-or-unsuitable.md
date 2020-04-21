@@ -6,3 +6,8 @@
 
 
 所以去Xcode的Build Phases中查看Embed Frameworks,发现正好ImSDK.framework也被Code sign On Copy勾选上了。所以去掉勾选，删掉ImSDK.framework，重新编译就通过了！！
+
+
+### 剧情翻转
+
+后续发现是因为APP导入了两个ImSDK.framework导致的问题。所以删除重复的就OK了。所以重复导入的framework也会导致上诉问题哦！！
