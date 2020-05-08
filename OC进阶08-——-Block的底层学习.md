@@ -1,10 +1,14 @@
 ### 什么是Block
 答：Block是将函数及其执行上下文封装起来的对象。
 解析：使用clang将Block编译后发现，对应的block编译成了一个结构体。
-结构体成员包括：__block_impl子结构体、__main_block_desc_0子结构体和对应的函数。
-其中__block_impl子结构体包含一个isa指针(说明是一个对象)、一个函数指针及其他；
-__main_block_desc_0结构体包含一个size（block占有的内存大小）及其他；
-
+	结构体成员包括：
+	__block_impl子结构体：
+		* isa指针(说明它是一个对象)
+		* 一个函数指针
+		* 其他
+	__main_block_desc_0子结构体：
+		* size(block占有的内存大小)
+	对应的函数：
 所以说block是一个对象！ 
 
 ### Block有哪些类型，类型之间会如何转化？ARC和MRC下有哪些区别？
