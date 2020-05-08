@@ -1,13 +1,12 @@
 ### 什么是Block
 答：Block是将函数及其执行上下文封装起来的对象。
 
-解析：使用clang将Block编译后发现，对应的block编译成了一个结构体。结构体成员包括：
-*  __block_impl子结构体：
+解析：使用clang将Block编译后发现，对应的block编译成了一个结构体。结构体成员包括：__block_impl子结构体、__main_block_desc_0子结构体、对应函数实体。其中__block_impl包含有
         * isa指针(说明它是一个对象)
         * 一个函数指针
 	* 其他
 
-* __main_block_desc_0子结构体：
+* ：
 		* size(block占有的内存大小)
 * 对应的函数：
 所以说block是一个对象！ 
