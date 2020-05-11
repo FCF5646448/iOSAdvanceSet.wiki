@@ -1,12 +1,3 @@
-### Category学习
-
-
-### association学习
-
-
-### 通知的实现原理
-
-
 ### KVO的实现原理
 注：本例中的类名是A，属性名是B，对应的成员变量是_B：
 KVO是OC观察者模式的实践之一。KVO的实现原理是通过Runtime的**isa混写**技术给当前对象A生成一个NSNotifying_A的子类，然后重写所要监听的属性的Setter方法，Setter方法里会调用willChangeValueForKey:和didChangeValueForKey:方法。然后就会在ObserveValueForKey里监听到变化。
@@ -32,6 +23,17 @@ KVC——KeyValueCoding键值编码。是苹果给NSObject添加的一个分类�
 * 如果传入的Value值为nil，则会调用setNilValueForKey方法；
 * 如果key不存在且没有搜索到和key有关的字段和属性，则会调用valueForUndefinedKey函数。
 
+### Category学习
+category的最直接的作用就是给已有类添加方法。其次还可以拆分单个文件、便于多人同时开发一个类、声明私有方法等。
+
+category是在runtime时决议的（所以category不能为类添加成员变量，因为运行时的类的内存布局已经确定了），category的结构体中包含名称、所属的类、方法列表、类方法列表、协议列表、属性列表。 
+
+category是在运行时方法objc_init添加进类当中的，根据运行时方法的查找顺序，所以如果一个类对应多个category，每个category对应着相同方法，则最后编译的category的方法应该是实际生效的。但是并不是所有的方法都会直接这样“覆盖”掉。如果每个类本身和category都实现了**+load**方法，则每个load方法都会执行,执行的顺序是先类后category。
+
+### association学习
+
+
+### 通知的实现原理
 
 ### 名词解析
 * **isa混写**：isa指针指向当前对象所对应的类，也可以说有isa指针的结构体就是一个对象，比如block和runloop。isa混写技术是指在运行时改变isa的指向，实现动态修改对象的类。具体是实现方案是通过给NSObject添加一个分类，分类里调用C函数objc_setClass来修过isa指向
@@ -49,3 +51,5 @@ KVC——KeyValueCoding键值编码。是苹果给NSObject添加的一个分类�
 A *a = [[A alloc]init];
 [a setClass:[B class]];
 ```
+* **+load**：每个类和分类都有load方法，它是在类被引进项目的时候（在main函数开始执行之前）自动被调用的，并且都会被调用一边。
+与initialize的区别：initialize是在类或子类的第一个方法被调用前调用，也就是说没有使用的类不会被调用；如果类和分类都实现了initialize方法，则只有最后编译的category的initialize方法会被调用。
