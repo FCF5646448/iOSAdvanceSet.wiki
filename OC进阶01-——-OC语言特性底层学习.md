@@ -23,7 +23,14 @@ KVO是OC观察者模式的实践之一。KVO的实现原理是通过Runtime的**
 * KVC的setValue:ForKey:也能触发KVO，这也是KVC和KVO直接的联系；
 
 ### KVC的实现
+KVC——KeyValueCoding键值编码。是苹果给NSObject添加的一个分类，它可以无需直接访问存Setter、取getter方法就能对属性进行操作(**所以这违反了面向对象的"封装性"的特性**)。主要的方法是setValueForKey:和valueForKey: 及KeyPath的变种。
 
+注意：
+* valueForKey:的时候会先按照getKey:、key、isKey、 _ key的顺序查找方法，然后判断accessInstanceVariablesDirectly，走后续流程；
+* setValue:forKey：的时候先按照setKey:、 _ setKey:的顺序查找方法，然后判断accessInstanceVariablesDirectly，走后续流程；
+* accessInstanceVariablesDirectly 设置为YES，则如果没有找到setKey，会按照 _ key， _ iskey，key，iskey的顺序搜索成员变量，设置成NO就不这样搜索。
+* 如果传入的Value值为nil，则会调用setNilValueForKey方法；
+* 如果key不存在且没有搜索到和key有关的字段和属性，则会调用valueForUndefinedKey函数。
 
 
 ### 名词解析
