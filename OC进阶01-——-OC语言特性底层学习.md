@@ -9,23 +9,26 @@
 
 ### KVO的实现原理
 注：本例中的类名是A，属性名是B，对应的成员变量是_B：
-
-KVO 也是使用观察者模式进行开发的。
-
-KVO 的实现原理是在runtime中，系统为当前类A动态生成了一个NSNotifying-A的子类。然后使用isa混写技术，将类A的isa指针指向NSNotifying-A。然后重写了对应属性B的setter方法：
+KVO是OC观察者模式的实践之一。KVO的实现原理是通过Runtime的**isa混写**技术给当前对象A生成一个NSNotifying_A的子类，然后重写所要监听的属性的Setter方法，Setter方法里会调用willChangeValueForKey:和didChangeValueForKey:方法。然后就会在ObserveValueForKey里监听到变化。
 ```oc
 - (void)setB:(id)obj
 {
-    [self willChangeValueForKey:@"keyPath"];
+    [self willChangeValueForKey:@"B"];
     [super setB:obj]; //调用原类的实现
-    [self didChangeValueForKey:@"keyPath"];
+    [self didChangeValueForKey:@"B"];
 }
 ```
-需要注意的几点：
-* 主要是通过重写属性的setter方法实现的，所以对成员变量_B进行赋值不会触发KVO，需要手动KVO实现（也就是在赋值前后加上willChangeValueForKey和didChangeValueForKey方法）；
+注意：
+* kvo触发的关键点在于重写了属性的Setter方法，所以直接给成员变量 _ B赋值是不会触发KVO的。
 * KVC的setValue:ForKey:也能触发KVO，这也是KVC和KVO直接的联系；
-* isa混写技术：通过给NSObject添加一个分类，分类里调用C函数objc_setClass来修过isa指向。
-```
+
+### KVC的实现
+
+
+
+### 名词解析
+* **isa混写**：isa指针指向当前对象所对应的类，也可以说有isa指针的结构体就是一个对象，比如block和runloop。isa混写技术是指在运行时改变isa的指向，实现动态修改对象的类。具体是实现方案是通过给NSObject添加一个分类，分类里调用C函数objc_setClass来修过isa指向
+```OC
 //实现主体：
 #import "NSObject+SetClass.h"
 #import <objc/runtime.h>
@@ -39,5 +42,3 @@ KVO 的实现原理是在runtime中，系统为当前类A动态生成了一个NS
 A *a = [[A alloc]init];
 [a setClass:[B class]];
 ```
-
-### KVC的实现
