@@ -1,7 +1,25 @@
-### 什么是RunLoop？
+#### Runloop
+RunLoop是通过系统内部维护的事件循环来对事件和消息进行管理的对象。事件循环可以有效地对消息和事件进行管理：当有消息需要处理时，会将进程从内核态到用户态进行切换，同时唤醒当前线程处理消息；当没有消息需要处理时，会休眠当前线程，将进程从用户态到内核态进行切换，以避免资源占用。所以runloop可以保证进程不退出，可以处理和监听事件，可以定时渲染UI，可以调节CPU的工作。
+* 我们来看看runloop的基础数据结构：
+CFRunLoopRef 里包含一个pthread、一个currentMode、一个modes、一个commonModes、一个commonModeItems。currentMode指当前runloop对应的mode，每次调用runloop的主函数时，只能指定一个mode，它是为了分割开同组的Observer、timer、source,让其互不影响。 currentMode和modes里的数据结构都是对应CFRunLoopMode,CFRunLoopMode对应5种mode：DefaultMode、kUITrackingMode、UIInitializationMode、EventReceiveMode、CommonModes。commonModes对应的是字符串，也就是前面5种mode的名称，它是一种技术解决方案，modeItems对应4种item：Observer、timer、source0、source1。
 
-### RunLoop与内存管理的关系
+* 注意：
+	* RunLoop与线程是一一对应的关系。所有的runloop被存在一个全局的字典容器中。我们无法手动代码创建runloop，只能通过currentRunLoop获取当前的runloop，获取的过程中，以线程为key值进行查找，没有找到就会默认创建，所以子线程中，不手动调用currentRunLoop，则该线程中的runloop就不会自动开启。 
+	* 五种mode的区别：DefaultMode是APP默认的mode，通常主线程是在这个mode下运行；TrackingMode是UIScrollView的滑动mode；UIInitializationMode是app启动时的mode，启动完成后就不再使用；EventReceiveMode系统内部接收事件的mode，通常用不到；CommonMode则实际上不是一种模式，而是一种mode的组合方式。
+	* commonMode是一种技术解决方案，因为runloop每次只能指定一个mode。一个mode一旦被标记为common属性的话，当runloop的内容发送变化时，runloop会将commonModeItems中的Observer、timer、source同步到具有Common属性的mode中。这样就可以让一些事件可以同时在多个mode中工作，比如NSTimer。
+	* 4种Mode Item：Observer、timer、source0、source1：Oberver主要是用来观察RunLoop自身的6大状态，Timer实际就是我们用的NSTimer，也就是说NSTimer是根据RunLoop的Timer事件实现的，所以它是不准的。source0用于接收用户事件，比如UIEvent。source1事件是系统内核使用的，它可以主动唤起线程。
+	* runloop循环状态：RunLoop启动时会发出CFRunLoopEntry通知；从休眠中唤醒时会发出CFRunLoopAfterWaiting通知；开启监听模式发出CFRunLoopBeforeObserve通知；然后发出CFRunLoopBeforeTimer通知进行优先处理timer和source0事件；当没有消息需要处理时，会从用户态切到内核态，进行休眠，此时发出CFRunLoopBeforeWaiting通知；最后runloop退出时会发出CFRunLoopExit通知。
+	* source0 和 source1的关系：source1事件是具备唤醒线程的能力，但是主要用于系统内核事件，source0事件则主要用于app应用层事件，不具备唤醒线程的能力。所以一个touch事件，最初是由系统点击屏幕捕获到的系统事件，然后通过mach_msg，在APP内核生成一个source1事件，之后source1唤醒了当前线程，然后将其包装成source0事件去处理。
 
-### RunLoop与视图渲染的关系
+* RunLoop涉及的事件：
+	* CALayer或者说视图树中的视图如果层次、frame或者调用了setNeedsDisplay\setNeedsLayout，则CALayer就会被标记为待处理。等到VSync信号发出来的时候才会CPU才开始处理，VSync的信号周期也就是 runloop的刷新周期，也就是在每秒60帧的画面，16.7ms的周期；
+	* runloop使得main函数不会退出，因为UIApplicationMain内部开启了一个主线程的runloop；
+	* runloop可以节省CPU事件，使其有事的时候做事，没事的时候休息；
+	* NSTimer实际是根据runloop的timer来实现的，所以默认情况下，NSTimer只能在DefaultMode先才能运行，当屏幕滑动时，则就会暂停运行，所以需要通过commonMode的方案来解决。同理，这也导致系统默认的NSTimer不准。CADisplayLink则是一个和屏幕刷新率一致的定时器，但是它同样存在和NSTimer一样的问题。 所以要想要更精准的定时器，最好使用GCD或者Facebook 开源的 AsyncDisplayLink；
+	* AutoreleasePool的实现原理：AutoreleasePool及其包含的对象的内存管理是根据runloop的运行周期来确定的，具体查看内存管理章节。
+	* 事件响应：参考上面source0和source1的分析
+	* performSelector：当使用NSObject的performSelecter:afterDelay:（注意这里一定得是和时间有关的API），实际会在其内部创建一个NSTimer并添加到当前线程的Runloop中。所以如果当前线程没有Runloop，则这个方法会失效，比如在新创建的子线程中，如果不调用[[NSRunLoop currentRunLoop] run]则就不会调用Select中的函数。
+	* GCD：GCD中的dispatch_async在使用到主线程的时候也使用到了RunLoop。首先GCD的所有线程仍然由libDispatch处理，但是当用到主线程的时候，libDispatch会向主线程的RunLoop发送消息，主线程的RunLoop会被唤醒，并从消息中获取block，然后回调执行。其他线程则仍由libDispatch处理。
+	* 网络请求框架中的常驻线程；
 
-### 如何使用RunLoop来优化UITableView卡顿
+[runloop详解](https://blog.ibireme.com/2015/05/18/runloop/)
